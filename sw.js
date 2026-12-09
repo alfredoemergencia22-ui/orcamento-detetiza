@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para abrir sem internet. Mude VER ao publicar uma versão nova.
-const VER = 'orc-v1';
+const VER = 'orc-v2';
 const ARQ = ['./', './index.html', './manifest.json', './logo.png', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VER).then(c => c.addAll(ARQ))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
