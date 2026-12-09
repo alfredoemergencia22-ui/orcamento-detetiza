@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Orçamento">
+<meta name="theme-color" content="#111111">
+<title>Orçamento Detetiza</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de trabalho de campo, direta, para preencher com o polegar
+   IDEA: o talão de orçamento da empresa — folha A4 com cabeçalho vermelho
+   PICTURE: o total em destaque, grande, sempre visível na barra de baixo
+   COLOUR and TYPE: vermelho Detetiza #E30613, preto #111, branco; Montserrat
+   LAYOUT: uma coluna, cartões por seção, barra fixa com total e botão gerar */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f2,#0c0c0c);--card:light-dark(#fff,#1a1a1a);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#666,#a0a0a0);--line:light-dark(#ddd,#333);--red:#E30613}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Montserrat,system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+header{background:#111;color:#fff;display:flex;align-items:center;gap:14px;padding:calc(16px + env(safe-area-inset-top)) max(4vw,16px) 16px;border-bottom:4px solid var(--red)}
+header img{width:52px;height:52px;border-radius:50%;background:#fff}
+header b{display:block;font-size:20px;font-weight:900;line-height:1.1}header span{font-size:13px;color:#ccc}
+main{max-width:620px;margin:0 auto;padding:14px max(3vw,12px)}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{margin:0 0 12px;font-size:15px;font-weight:800;color:var(--red);letter-spacing:.2px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;font:500 16px Montserrat,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.item{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.item .top{display:flex;gap:8px;align-items:center}
+.item .top select{flex:1}
+.item .q{display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px}
+.item .q label{margin-top:0}
+.sub{font-weight:800;white-space:nowrap;text-align:right;padding-bottom:12px}
+.x{flex:none;width:44px;height:46px;border:0;border-radius:10px;background:var(--bg);color:var(--mute);font-size:22px}
+button{font:700 16px Montserrat,system-ui,sans-serif;cursor:pointer;min-height:48px;border-radius:12px}
+.add{width:100%;border:2px dashed var(--line);background:none;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:40px;padding:0 14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;font-weight:600}
+.chips button.on{background:var(--red);border-color:var(--red);color:#fff}
+.tot{display:flex;justify-content:space-between;padding:4px 0;color:var(--mute)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#111;color:#fff;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;z-index:5}
+.bar div{flex:1;line-height:1.1}.bar small{color:#bbb;font-size:12px}
+.bar strong{display:block;font-size:clamp(24px,7vw,30px);font-weight:900;white-space:nowrap}
+.go{background:var(--red);color:#fff;border:0;padding:0 20px}
+.ghost{background:none;border:1.5px solid var(--line);color:var(--ink);width:100%}
+#prev{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9;display:none;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+.pre{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:8px;margin-bottom:8px}
+details.card summary{font-size:15px;font-weight:800;color:var(--red);cursor:pointer;min-height:28px;list-style:none}
+details.card summary::after{content:" ▾";color:var(--mute)}details[open].card summary{margin-bottom:6px}
+.nota{font-size:13px;color:var(--mute);margin:0 0 10px}
+#prev.on{display:flex}
+#prev .img{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+#prev img{width:100%;display:block;border-radius:6px}
+#prev .act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+#prev .act button{border:0;background:#fff;color:#111}#prev .act .go{background:var(--red);color:#fff}
+#prev p{color:#ccc;font-size:13px;margin:8px 2px 0;text-align:center}
+#msg{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:10;display:none;border:1px solid var(--red)}
+</style></head><body>
+<header><img src="logo.png" alt="Logo Detetiza"><div><b>Orçamento</b><span>Detetiza · controle de pragas</span></div></header>
+<main>
+<section class="card"><h2>Orçamento</h2>
+ <div class="row"><div><label for="num">Número</label><input id="num" inputmode="numeric"></div>
+ <div><label for="data">Data</label><input id="data" type="date"></div></div>
+ <label for="val">Validade</label><input id="val" value="15 dias">
+</section>
+<section class="card"><h2>Cliente</h2>
+ <label for="cli">Nome / Razão social</label><input id="cli" autocomplete="off">
+ <div class="row"><div><label for="doc">CPF / CNPJ</label><input id="doc" inputmode="numeric"></div>
+ <div><label for="tel">Telefone</label><input id="tel" type="tel"></div></div>
+ <label for="end">Endereço do serviço</label><input id="end">
+ <label for="cid">Bairro / Cidade</label><input id="cid">
+ <label>Tipo de imóvel</label><div class="chips" id="tipo"></div>
+</section>
+<section class="card"><h2>Serviços</h2><div id="itens"></div>
+ <button class="add" id="add" type="button">+ Adicionar serviço</button>
+ <div style="margin-top:12px"><div class="tot"><span>Subtotal</span><span id="st">R$ 0,00</span></div>
+ <label for="desc">Desconto (R$)</label><input id="desc" inputmode="decimal" placeholder="0,00"></div>
+</section>
+<section class="card"><h2>Condições</h2>
+ <label>Forma de pagamento</label><div class="chips" id="pag"></div>
+ <div class="row"><div><label for="prev-data">Data do serviço</label><input id="prev-data" type="date"></div>
+ <div><label for="gar">Garantia</label><input id="gar" placeholder="ex.: 90 dias"></div></div>
+ <label for="obs">Observações extras</label><textarea id="obs" placeholder="Opcional"></textarea>
+</section>
+<details class="card" id="tab"><summary>Tabela de preços</summary><p class="nota">Valor que entra sozinho ao escolher o serviço. Dá para mudar no orçamento também.</p><div id="pres"></div><button class="add" id="padd" type="button">+ Novo serviço na tabela</button></details>
+<button class="ghost" id="novo" type="button">Começar orçamento novo</button>
+</main>
+<div class="bar"><div><small>Total</small><strong id="total">R$ 0,00</strong></div><button class="go" id="gerar" type="button">Gerar</button></div>
+<div id="prev"><div class="img"><img id="pimg" alt="Orçamento gerado"></div>
+ <div class="act"><button class="go" id="bpdf" type="button">Enviar PDF</button><button id="bimg" type="button">Enviar imagem</button>
+ <button id="btxt" type="button">Copiar texto</button><button id="fechar" type="button">Voltar e editar</button></div>
+ <p id="dica">Se o botão de baixar não funcionar: toque e segure na imagem e escolha “Salvar na Fotos”.</p></div>
+<div id="msg"></div>
+<script>
+{
+const PADRAO=['Dedetização','Desratização','Descupinização','Limpeza de caixa d’água','Limpeza de caixa de gordura','Controle de escorpiões','Sanitização / desinfecção'].map(n=>({n,v:''}));
+let PRE=PADRAO;try{const p=JSON.parse(localStorage.getItem('detetiza-orcamento-v1-precos'));if(Array.isArray(p)&&p.length)PRE=p}catch(e){}
+const SERV=()=>[...PRE.map(p=>p.n).filter(Boolean),'Outro…'];
+const TIPOS=['Residência','Comércio','Condomínio','Indústria','Outro'], PAGS=['PIX','Dinheiro','Cartão de crédito','Cartão de débito'];
+const $=id=>document.getElementById(id), KEY='detetiza-orcamento-v1';
+const brl=v=>'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const num=s=>{s=String(s||'').trim().replace(/[^\d,.-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?n:0};
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=s=>s?s.split('-').reverse().join('/'):'';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=['num','data','val','cli','doc','tel','end','cid','desc','prev-data','gar','obs'];
+let st={tipo:'',pag:'',itens:[]};
+function blank(n){st={tipo:'',pag:'',itens:[{s:SERV()[0],o:'',q:'1',v:''}]};F.forEach(f=>$(f).value='');$('val').value='15 dias';$('data').value=hoje();$('num').value=String(n).padStart(3,'0')}
+function save(){const o={...st};F.forEach(f=>o[f]=$(f).value);try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY));if(!o)return false;F.forEach(f=>{if(o[f]!=null)$(f).value=o[f]});st={tipo:o.tipo||'',pag:o.pag||'',itens:o.itens&&o.itens.length?o.itens:[{s:SERV()[0],o:'',q:'1',v:''}]};return true}catch(e){return false}}
+function nextNum(){try{const n=+(localStorage.getItem(KEY+'-n')||0)+1;localStorage.setItem(KEY+'-n',n);return n}catch(e){return 1}}
+const nome=it=>it.s==='Outro…'?(it.o||'Serviço'):(it.o?it.s+' – '+it.o:it.s);
+function chips(el,list,k){el.innerHTML=list.map(t=>`<button type="button" class="${st[k]===t?'on':''}">${esc(t)}</button>`).join('');
+ [...el.children].forEach((b,i)=>b.onclick=()=>{st[k]=st[k]===list[i]?'':list[i];chips(el,list,k);save()})}
+function itens(){$('itens').innerHTML=st.itens.map((it,i)=>`<div class="item" data-i="${i}"><div class="top">
+ <select aria-label="Serviço ${i+1}">${[...new Set([...SERV(),it.s])].map(s=>`<option${s===it.s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+ <button class="x" type="button" aria-label="Remover serviço">×</button></div>
+ <input class="o" placeholder="${it.s==='Outro…'?'Qual serviço?':'Detalhe / área (opcional)'}" value="${esc(it.o)}" style="margin-top:8px">
+ <div class="q"><div><label>Qtd.</label><input class="qq" inputmode="decimal" value="${esc(it.q)}"></div>
+ <div><label>Valor unit. (R$)</label><input class="vv" inputmode="decimal" placeholder="0,00" value="${esc(it.v)}"></div><div class="sub"></div></div></div>`).join('');
+ [...$('itens').children].forEach(el=>{const it=st.itens[+el.dataset.i];
+  el.querySelector('select').onchange=e=>{it.s=e.target.value;const p=PRE.find(p=>p.n===it.s);if(p&&p.v)it.v=p.v;itens();save()};
+  el.querySelector('.x').onclick=()=>{st.itens.splice(+el.dataset.i,1);if(!st.itens.length)st.itens.push({s:SERV()[0],o:'',q:'1',v:''});itens();save()};
+  el.querySelector('.o').oninput=e=>{it.o=e.target.value;save()};
+  el.querySelector('.qq').oninput=e=>{it.q=e.target.value;calc();save()};
+  el.querySelector('.vv').oninput=e=>{it.v=e.target.value;calc();save()}});
+ calc()}
+const qtd=it=>String(it.q).trim()===''?1:num(it.q);
+function calc(){let s=0;[...$('itens').children].forEach(el=>{const it=st.itens[+el.dataset.i],t=qtd(it)*num(it.v);s+=t;el.querySelector('.sub').textContent=num(it.v)?brl(t):''});
+ const d=num($('desc').value);$('st').textContent=brl(s);$('total').textContent=brl(Math.max(0,s-d));return{s,d,t:Math.max(0,s-d)}}
+
+// ---------- folha A4 (1240 x 1754) desenhada no canvas ----------
+const logo=new Image();logo.src='logo.png';
+function folha(){
+ const W=1240,H=1754,M=80,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),RED='#E30613',G='#666';
+ const font=(w,s)=>g.font=`${w} ${s}px Montserrat, Arial, sans-serif`;
+ const txt=(t,x,y,w,s,col='#111',al='left')=>{font(w,s);g.fillStyle=col;g.textAlign=al;g.fillText(t,x,y)};
+ const wrap=(t,x,y,max,lh,w,s,col)=>{font(w,s);const ws=String(t).split(' ');let l='',n=0;for(const p of ws){const tt=l?l+' '+p:p;if(g.measureText(tt).width>max&&l){txt(l,x,y+n*lh,w,s,col);l=p;n++}else l=tt}if(l){txt(l,x,y+n*lh,w,s,col);n++}return n};
+ g.fillStyle='#fff';g.fillRect(0,0,W,H);
+ g.save();g.beginPath();g.arc(M+70,M+70,70,0,7);g.clip();if(logo.complete&&logo.naturalWidth)g.drawImage(logo,M,M,140,140);g.restore();
+ txt('DETETIZA LTDA',W-M,M+42,900,40,'#111','right');
+ txt('Imunização e Controle de Pragas Urbanas',W-M,M+78,700,21,RED,'right');
+ txt('CNPJ 61.815.800/0001-55  ·  Alvará Sanitário nº 369/2026',W-M,M+110,500,17,G,'right');
+ txt('Rua Redenção, 241 – Novo Prado – Itamaraju/BA – CEP 45836-000',W-M,M+136,500,17,G,'right');
+ g.fillStyle=RED;g.fillRect(M,M+165,W-2*M,5);
+ let y=M+240;txt('ORÇAMENTO',M,y,900,50);
+ txt(`Nº ${$('num').value||'—'}    ·    Data: ${fmtD($('data').value)||'—'}    ·    Validade: ${$('val').value||'—'}`,W-M,y,500,19,G,'right');
+ const sec=(t)=>{y+=34;g.fillStyle=RED;g.fillRect(M,y,W-2*M,38);txt(t,M+16,y+26,800,19,'#fff');y+=38};
+ const campo=(l,v,x,w)=>{txt(l,x,y+26,600,14,G);wrap(v||' ',x,y+54,w-10,24,600,20,'#111');g.fillStyle='#ccc';g.fillRect(x,y+66,w-12,1.5)};
+ sec('DADOS DO CLIENTE');const hw=(W-2*M)/2;
+ campo('Nome / Razão social',$('cli').value,M,hw);campo('CPF / CNPJ',$('doc').value,M+hw,hw);y+=72;
+ campo('Endereço do serviço',$('end').value,M,hw);campo('Bairro / Cidade',$('cid').value,M+hw,hw);y+=72;
+ campo('Telefone / WhatsApp',$('tel').value,M,hw);campo('Tipo de imóvel',st.tipo,M+hw,hw);y+=72;
+ sec('SERVIÇOS');const cx=[M,M+60,M+640,M+760,M+925,W-M];
+ g.fillStyle='#111';g.fillRect(M,y,W-2*M,40);
+ [['#',0,'center'],['Descrição',1,'left'],['Qtd.',2,'center'],['Valor unit.',3,'right'],['Total',4,'right']].forEach(([t,i,a])=>txt(t,a==='center'?(cx[i]+cx[i+1])/2:a==='right'?cx[i+1]-12:cx[i]+12,y+27,700,17,'#fff',a));
+ y+=40;const lin=st.itens.filter(it=>num(it.v)||it.o||it.s);let k=0;
+ for(const it of lin){const t=qtd(it)*num(it.v);font(600,18);
+  const nL=Math.max(1,Math.ceil(g.measureText(nome(it)).width/(cx[2]-cx[1]-24))),h=18+nL*26;
+  if(k%2){g.fillStyle='#f4f4f4';g.fillRect(M,y,W-2*M,h)}
+  txt(String(k+1),(cx[0]+cx[1])/2,y+32,600,18,'#111','center');wrap(nome(it),cx[1]+12,y+32,cx[2]-cx[1]-24,26,600,18,'#111');
+  txt(String(qtd(it)).replace('.',','),(cx[2]+cx[3])/2,y+32,600,18,'#111','center');
+  txt(num(it.v)?brl(num(it.v)):'',cx[4]-12,y+32,600,18,'#111','right');txt(num(it.v)?brl(t):'',cx[5]-12,y+32,700,18,'#111','right');
+  g.fillStyle='#ddd';g.fillRect(M,y+h-1,W-2*M,1);y+=h;k++}
+ const r=calc();y+=40;
+ txt('Subtotal',cx[4]-20,y,600,19,G,'right');txt(brl(r.s),W-M-12,y,600,19,'#111','right');
+ if(r.d){y+=34;txt('Desconto',cx[4]-20,y,600,19,G,'right');txt('– '+brl(r.d),W-M-12,y,600,19,'#111','right')}
+ y+=20;g.fillStyle=RED;g.fillRect(cx[3],y,W-M-cx[3],56);txt('TOTAL',cx[3]+20,y+37,900,24,'#fff');txt(brl(r.t),W-M-14,y+37,900,26,'#fff','right');y+=56;
+ sec('CONDIÇÕES');const tw=(W-2*M)/3;
+ campo('Forma de pagamento',st.pag,M,tw);campo('Data do serviço',fmtD($('prev-data').value),M+tw,tw);campo('Garantia',$('gar').value,M+2*tw,tw);y+=72;
+ sec('OBSERVAÇÕES');y+=14;
+ const ob=['Produtos registrados na ANVISA, aplicados por equipe treinada e com EPI.','Orientações de segurança para pessoas, crianças e animais de estimação são passadas antes do serviço.','Emitimos certificado de execução do serviço, conforme exigido pela Vigilância Sanitária.'];
+ if($('obs').value.trim())ob.push($('obs').value.trim());
+ for(const o of ob){txt('•',M+6,y+22,700,18,RED);y+=wrap(o,M+30,y+22,W-2*M-40,26,500,17,'#222')*26+4}
+ const sy=Math.max(y+110,H-230);g.fillStyle='#111';g.fillRect(M+40,sy,380,1.5);g.fillRect(W-M-420,sy,380,1.5);
+ txt('Detetiza Ltda',M+230,sy+28,600,16,G,'center');txt('Cliente – de acordo',W-M-230,sy+28,600,16,G,'center');
+ g.fillStyle=RED;g.fillRect(M,H-110,W-2*M,4);
+ txt('WhatsApp (73) 98135-7555   ·   Instagram @detetizatxf',W/2,H-74,800,19,'#111','center');
+ txt('Responsável técnico: Alfredo Dantas Pinto – Registro 3000171080',W/2,H-46,500,16,G,'center');
+ return c}
+const arq=()=>'Orcamento-'+($('num').value||'detetiza')+'-'+($('cli').value||'cliente').normalize('NFD').replace(/[^\w]+/g,'-').replace(/-+$/,'');
+let canvas=null;
+function pdf(jpg,w,h){// PDF de 1 página A4 com a imagem JPEG ocupando a folha
+ const enc=new TextEncoder(),parts=[],offs=[];let len=0;const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+ add('%PDF-1.4\n');const obj=(n,body)=>{offs[n]=len;add(n+' 0 obj\n');body();add('\nendobj\n')};
+ const cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+ obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));obj(2,()=>add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+ obj(3,()=>add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'));
+ obj(4,()=>{add(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);add(jpg);add('\nendstream')});
+ obj(5,()=>add(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+ const x=len;add('xref\n0 6\n0000000000 65535 f \n'+offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);
+ return new Blob(parts,{type:'application/pdf'})}
+function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',2600)}
+async function gerar(){try{await document.fonts.load('900 40px Montserrat');await document.fonts.load('600 18px Montserrat')}catch(e){}
+ canvas=folha();$('pimg').src=canvas.toDataURL('image/jpeg',.92);$('prev').classList.add('on');
+ }
+async function baixar(tipo){if(!canvas)return;try{
+ const jb=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.92));
+ const data=tipo==='pdf'?pdf(new Uint8Array(await jb.arrayBuffer()),canvas.width,canvas.height):jb;
+ const file=new File([data],arq()+(tipo==='pdf'?'.pdf':'.jpg'),{type:data.type});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Orçamento Detetiza'});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Arquivo salvo')
+ }catch(e){if(e&&e.name==='AbortError')return;msg('Não deu para enviar. Segure o dedo na imagem para salvar.')}}
+function texto(){const r=calc();const L=[`*ORÇAMENTO DETETIZA* Nº ${$('num').value}`,`Cliente: ${$('cli').value}`,''];
+ st.itens.forEach(it=>{if(num(it.v))L.push(`• ${nome(it)} — ${String(qtd(it)).replace('.',',')} x ${brl(num(it.v))} = ${brl(qtd(it)*num(it.v))}`)});
+ if(r.d)L.push('',`Subtotal: ${brl(r.s)}`,`Desconto: ${brl(r.d)}`);L.push(`*TOTAL: ${brl(r.t)}*`);
+ if(st.pag)L.push(`Pagamento: ${st.pag}`);if($('gar').value)L.push(`Garantia: ${$('gar').value}`);L.push(`Validade: ${$('val').value}`,'','Detetiza – WhatsApp (73) 98135-7555');return L.join('\n')}
+$('add').onclick=()=>{st.itens.push({s:SERV()[0],o:'',q:'1',v:(PRE[0]||{}).v||''});itens();save();$('itens').lastElementChild.querySelector('select').focus()};
+$('gerar').onclick=gerar;$('fechar').onclick=()=>$('prev').classList.remove('on');
+$('bpdf').onclick=()=>baixar('pdf');$('bimg').onclick=()=>baixar('img');
+$('btxt').onclick=async()=>{try{await navigator.clipboard.writeText(texto());msg('Texto copiado — cole no WhatsApp')}catch(e){msg('Não deu para copiar neste aparelho')}};
+let armado=false;$('novo').onclick=()=>{if(!armado){armado=true;$('novo').textContent='Toque de novo para apagar tudo';setTimeout(()=>{armado=false;$('novo').textContent='Começar orçamento novo'},3000);return}
+ armado=false;$('novo').textContent='Começar orçamento novo';blank(nextNum());chips($('tipo'),TIPOS,'tipo');chips($('pag'),PAGS,'pag');itens();save();scrollTo(0,0)};
+F.forEach(f=>$(f).addEventListener('input',()=>{calc();save()}));
+if(!load()){blank(nextNum());save()}chips($('tipo'),TIPOS,'tipo');chips($('pag'),PAGS,'pag');itens();
+function savePre(){try{localStorage.setItem(KEY+'-precos',JSON.stringify(PRE))}catch(e){}}
+function pres(){$('pres').innerHTML=PRE.map((p,i)=>`<div class="pre" data-i="${i}"><input class="pn" aria-label="Serviço" value="${esc(p.n)}"><input class="pv" aria-label="Preço" inputmode="decimal" placeholder="R$" value="${esc(p.v)}"><button class="x" type="button" aria-label="Remover da tabela">×</button></div>`).join('');
+ [...$('pres').children].forEach(el=>{const p=PRE[+el.dataset.i];
+  el.querySelector('.pn').onchange=e=>{const old=p.n;p.n=e.target.value.trim();st.itens.forEach(it=>{if(it.s===old)it.s=p.n});savePre();itens();save()};
+  el.querySelector('.pv').oninput=e=>{p.v=e.target.value;savePre()};
+  el.querySelector('.x').onclick=()=>{PRE.splice(+el.dataset.i,1);savePre();pres();itens()}})}
+$('padd').onclick=()=>{PRE.push({n:'',v:''});pres();$('pres').lastElementChild.querySelector('.pn').focus()};
+pres();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
