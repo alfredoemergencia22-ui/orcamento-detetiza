@@ -101,8 +101,10 @@ details.card summary::after{content:" ▾";color:var(--mute)}details[open].card 
 <div id="msg"></div>
 <script>
 {
-const PADRAO=['Dedetização','Desratização','Descupinização','Limpeza de caixa d’água','Limpeza de caixa de gordura','Controle de escorpiões','Sanitização / desinfecção'].map(n=>({n,v:''}));
+const PADRAO=['Dedetização','Desratização','Descupinização (cupim)','Limpeza de caixa d’água','Limpeza de caixa de gordura','Controle de escorpiões','Sanitização / desinfecção'].map(n=>({n,v:n==='Descupinização (cupim)'?'1.000,00':''}));
 let PRE=PADRAO;try{const p=JSON.parse(localStorage.getItem('detetiza-orcamento-v1-precos'));if(Array.isArray(p)&&p.length)PRE=p}catch(e){}
+// preço do cupim definido pelo dono em 14/12/2026; aplica uma vez também em tabelas já salvas no aparelho
+try{if(!localStorage.getItem('detetiza-cupim-1000')){const N='Descupinização (cupim)',c=PRE.find(p=>/cupi[mn]/i.test(p.n));if(c){const d=localStorage.getItem('detetiza-orcamento-v1');if(d)localStorage.setItem('detetiza-orcamento-v1',d.split(JSON.stringify(c.n)).join(JSON.stringify(N)));c.n=N;c.v='1.000,00'}else PRE.push({n:N,v:'1.000,00'});localStorage.setItem('detetiza-cupim-1000','1');localStorage.setItem('detetiza-orcamento-v1-precos',JSON.stringify(PRE))}}catch(e){}
 const SERV=()=>[...PRE.map(p=>p.n).filter(Boolean),'Outro…'];
 const TIPOS=['Residência','Comércio','Condomínio','Indústria','Outro'], PAGS=['PIX','Dinheiro','Cartão de crédito','Cartão de débito'];
 const $=id=>document.getElementById(id), KEY='detetiza-orcamento-v1';
